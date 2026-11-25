@@ -28,9 +28,6 @@ class TaskType(Enum):
         PhongWindow
     )
 
-# default_settings = {
-#     "size": (128, 128)
-# }
 
 def generatePhongImages():    
     task = TaskType.PHONG
