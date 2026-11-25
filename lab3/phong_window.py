@@ -89,7 +89,13 @@ class PhongWindow(BaseWindow):
                 Image.frombuffer('RGBA', self.wnd.size, self.wnd.fbo.read(components=4))
                      .transpose(Image.Transpose.FLIP_TOP_BOTTOM)
             )
-            img.save(os.path.join(self.output_path, f'image_{self.frame:04}_{model_translation[0]:03}_{model_translation[1]:03}_{model_translation[2]:03}.png'))
+
+            ball_coords = f"{model_translation[0]:.3f}_{model_translation[1]:.3}_{model_translation[2]:.3}"
+            light_coords = f"{light_position[0]:.3f}_{light_position[1]:.3f}_{light_position[2]:.3f}"
+            colors = f"{material_diffuse[0]}_{material_diffuse[1]}_{material_diffuse[2]}"
+            img.save(os.path.join(
+                self.output_path,
+                f'image_{self.frame:04}_{ball_coords}_{light_coords}_{colors}.png'))
             self.frame += 1
 
         self.count += 1
