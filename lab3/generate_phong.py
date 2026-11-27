@@ -20,7 +20,8 @@ class TaskType(Enum):
 
     PHONG = Task(
         [
-           "--shaders_dir_path=./resources/shaders/phong",
+            "--window=headless",
+            "--shaders_dir_path=./resources/shaders/phong",
             "--shader_name=phong",
             "--model_name=sphere.obj",
             "--output_path=./output/",
@@ -29,12 +30,10 @@ class TaskType(Enum):
     )
 
 
-def generatePhongImages():    
+def generatePhongImages(limit: int = 3000):
     task = TaskType.PHONG
-    # if(running_settings is None):
-    #     running_settings = default_settings
-    # settings.apply_from_dict(running_settings)
-    moderngl_window.run_window_config(task.window_cls, args=task.window_args)
+    args = [*task.window_args, f"--limit={limit}"]
+    moderngl_window.run_window_config(task.window_cls, args=args)
 
 
 if __name__ == '__main__':
