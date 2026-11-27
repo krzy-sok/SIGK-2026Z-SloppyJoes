@@ -222,3 +222,5 @@ __marimo__/
 .vscode
 images/
 lab3/output/*
+lab3/checkpoints/*
+!lab3/checkpoints/.gitkeep
