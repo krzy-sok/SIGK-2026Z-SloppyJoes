@@ -21,7 +21,7 @@ class PhongSceneData:
 
 
 class PhongDataset(Dataset):
-    def __init__(self, image_path: str = "./output", offset=0, count=3000):
+    def __init__(self, image_path: str = "./output", offset=0, count=3000, preload: bool = True):
         self.images = sorted(
             [
                 os.path.join(image_path, f)
@@ -33,15 +33,26 @@ class PhongDataset(Dataset):
         if limit > len(self.images):
             limit = len(self.images)
         self.images = self.images[offset:limit]
-        self.coords = [self.get_coords_from_filename(filename) for filename in self.images]
+        self.coords = [
+            torch.from_numpy(self.get_coords_from_filename(filename).toNpArray())
+            for filename in self.images
+        ]
+        self.preloaded_images = None
+        if preload:
+            self.preloaded_images = [
+                torch.from_numpy(np.array(Image.open(path).convert("RGB"))).permute(2, 0, 1)
+                for path in self.images
+            ]
 
     def __len__(self):
         return len(self.images)
 
     def __getitem__(self, idx):
-        image = np.array(Image.open(self.images[idx]).convert("RGB"))
-        image = torch.from_numpy(image).permute(2, 0, 1)
-        return image.float() / 255.0, torch.from_numpy(self.coords[idx].toNpArray())
+        if self.preloaded_images is not None:
+            image = self.preloaded_images[idx]
+        else:
+            image = torch.from_numpy(np.array(Image.open(self.images[idx]).convert("RGB"))).permute(2, 0, 1)
+        return image.float() / 255.0, self.coords[idx]
 
     def get_coords_from_filename(self, filename: str):
         stem = os.path.splitext(os.path.basename(filename))[0]
