@@ -1,0 +1,14 @@
+{
+  "method": "neural_renderer",
+  "num_samples": 600,
+  "flip_mean": 0.0033543423401230636,
+  "flip_std": 0.004983270667507418,
+  "lpips_mean": 0.004368748269844219,
+  "lpips_std": 0.01036449254994862,
+  "ssim_mean": 0.9980856669942538,
+  "ssim_std": 0.003674752024684271,
+  "hausdorff_mean": 2.945280259763896,
+  "hausdorff_std": 7.977801964917725,
+  "hausdorff_median": 1.7071067811865475,
+  "empty_edge_cases": 1
+}
