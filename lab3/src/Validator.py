@@ -211,7 +211,8 @@ class Validator:
                 axes[r, c].set_xticks([])
                 axes[r, c].set_yticks([])
 
-        fig.suptitle(title, fontsize=12)
-        plt.tight_layout()
+        top_margin = max(0.90, 1.0 - 0.55 / max(2.6 * rows, 1.0))
+        fig.suptitle(title, fontsize=12, y=0.992)
+        plt.tight_layout(rect=[0.0, 0.0, 1.0, top_margin])
         plt.savefig(path, dpi=150)
         plt.close(fig)
