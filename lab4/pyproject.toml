@@ -1,0 +1,13 @@
+[project]
+name = "lab4"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ksokol", email = "krzysiek7171.sokol@outlook.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "datasets>=5.2.0",
+    "trimesh>=5.2.2",
+]
