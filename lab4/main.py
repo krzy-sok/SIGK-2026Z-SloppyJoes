@@ -38,6 +38,7 @@ def main(arguments):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     print(device)
     visualize_mesh("./output/original_processed/bathtub_0114.off.obj")
+    visualize_mesh("./output/decimated_reference/bathtub_0114.off.obj")
     # model = PhongGAN()
 
     # if args.train:
