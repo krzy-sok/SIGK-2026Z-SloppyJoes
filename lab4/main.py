@@ -6,8 +6,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from src.DatasetDecimator import decimate_dataset
-from src.MeshVisualizer import visualize_mesh
-
+# from src.MeshVisualizer import visualize_mesh
+from src.MeshDataset import MeshDataset
 
 
 def main(arguments):
@@ -22,8 +22,6 @@ def main(arguments):
     parser.add_argument("--lr", type=float, default=2e-4, help="Learning rate for Adam")
     parser.add_argument("--num_workers", type=int, default=0, help="DataLoader worker processes (0 when preloaded)")
     parser.add_argument("--data_dir_original", type=str, default="./output/original/", help="Directory with original meshes")
-    parser.add_argument("--data_dir_processed", type=str, default="./output/original_processed/", help="Directory with original meshes")
-    parser.add_argument("--data_dir_decimated", type=str, default="./output/decimated_reference/", help="Directory with decimated reference meshes")
     parser.add_argument("--out_dir", type=str, default="./out_images", help="Directory for evaluation plots/metrics")
 
     args = parser.parse_args(arguments[1:])
@@ -32,13 +30,13 @@ def main(arguments):
         args.train = True
         args.eval = True
 
-    if args.decimate:
-        decimate_dataset(args.data_dir_original, args.data_dir_processed, args.data_dir_decimated)
-
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     print(device)
-    visualize_mesh("./output/original_processed/bathtub_0114.off.obj")
-    visualize_mesh("./output/decimated_reference/bathtub_0114.off.obj")
+    # visualize_mesh("./output/original_processed/bathtub_0114.off.obj")
+    # visualize_mesh("./output/decimated_reference/bathtub_0114.off.obj")
+
+    train_dataset = MeshDataset(args.data_dir_original, subdivide_steps=3)
+    breakpoint()
     # model = PhongGAN()
 
     # if args.train:
