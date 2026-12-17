@@ -3,6 +3,7 @@ import numpy as np
 from .MeshAugmenter import decimate
 from .MeshAutoencoder import MeshAutoencoder
 from .ChamferDistance import chamfer_distance
+from .MeshVisualizer import screenshot_mesh
 
 def compute_normal_error(mesh_orig, mesh_comp, num_samples=10000):
     # Sample strictly inside faces
@@ -76,6 +77,12 @@ class Tester:
             geometry_base = decimate(geometry_original, decimate_ratio)
 
             results.append(MeshTestResult(batch.mesh_name[0], geometry_original, geometry_base, geometry_model, model_bytes_raw, grid_res, decimate_ratio))
+
+            if save_images:
+                screenshot_mesh(geometry_original, batch.mesh_name[0], "./output/results", batch.mesh_name[0] +"original")
+                screenshot_mesh(geometry_base, batch.mesh_name[0], "./output/results", batch.mesh_name[0] +"base")
+                screenshot_mesh(geometry_model, batch.mesh_name[0], "./output/results", batch.mesh_name[0] +"model-" + str(grid_res))
+
 
         return results
             
