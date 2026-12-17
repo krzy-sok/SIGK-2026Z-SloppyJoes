@@ -53,18 +53,24 @@ def prepare_datasets(args, download = False):
         cache_path=os.path.join(args.cache_dir, "train_graphs.pt"),
         augment=True,
         force_rebuild=args.force_rebuild,
+        subdivision_steps=args.subdivide,
+        grid_res=args.grid_res
     )
     val_ds = MeshGraphDataset(
         val_files,
         cache_path=os.path.join(args.cache_dir, "val_graphs.pt"),
         augment=False,
         force_rebuild=args.force_rebuild,
+        subdivision_steps=args.subdivide,
+        grid_res=args.grid_res
     )
     test_ds = MeshGraphDataset(
         test_files,
         cache_path=os.path.join(args.cache_dir, "test_graphs.pt"),
         augment=False,
         force_rebuild=args.force_rebuild,
+        subdivision_steps=args.subdivide,
+        grid_res=args.grid_res
     )
     print(f"Prepared datasets: train={len(train_ds)}, val={len(val_ds)}, test={len(test_ds)}")
     return train_ds, val_ds, test_ds
@@ -91,8 +97,11 @@ def main(arguments):
     parser.add_argument("--weight_decay", type=float, default=1e-4, help="Weight decay for AdamW")
     parser.add_argument("--patience", type=int, default=25, help="Early stopping patience")
 
+    parser.add_argument("--grid_res", type=int, default=64, help="Marching cubes grid resolution (n in each dimension)")
     parser.add_argument("--latent_dim", type=int, default=64, help="Latent vector dimension")
     parser.add_argument("--bits", type=int, default=0, help="Quantization bits (0 = no quantization, 8/6/4 = QAT)")
+    parser.add_argument("--subdivide", type=int, default=0, help="Number of subdivision steps for each mesh in training and validation datasets, subdivisions are applied before other augmentations")
+
     parser.add_argument("--hidden_dim", type=int, default=128, help="SDF decoder hidden dimension")
     parser.add_argument("--resume", type=str, default="", help="Optional checkpoint path to initialize weights (e.g. Stage 1 -> QAT)")
     parser.add_argument("--checkpoint_dir", type=str, default="./checkpoints", help="Directory to save model checkpoints")
@@ -103,6 +112,8 @@ def main(arguments):
     parser.add_argument("--out_dir", type=str, default="./out_images", help="Directory for loss curves and evaluation plots")
 
     parser.add_argument("--eval_model", type=str, default="last_lat64_fp32.pt", help="Name of the model used in evaluation")
+    parser.add_argument("--eval_no_load",  action="store_true", help="Use the model directly from training")
+
 
 
     args = parser.parse_args(arguments[1:])
@@ -118,6 +129,11 @@ def main(arguments):
     quant_bits = None if args.bits == 0 else args.bits
     pin = device.type == "cuda"
 
+    model = MeshAutoencoder(
+        latent_dim=args.latent_dim,
+        quant_bits=quant_bits,
+        decoder_hidden_dim=args.hidden_dim,
+    )
     if args.train:
         print(f"Loaded datasets: train={len(train_ds)}, val={len(val_ds)}")
         train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, pin_memory=pin)
@@ -125,11 +141,7 @@ def main(arguments):
 
         run_tag = f"lat{args.latent_dim}_fp32" if quant_bits is None else f"lat{args.latent_dim}_q{quant_bits}"
 
-        model = MeshAutoencoder(
-            latent_dim=args.latent_dim,
-            quant_bits=quant_bits,
-            decoder_hidden_dim=args.hidden_dim,
-        )
+
 
         if args.resume:
             model = load_model(device, model, args.resume)
@@ -152,16 +164,13 @@ def main(arguments):
         )
 
     if args.eval:
-        model = MeshAutoencoder(
-            latent_dim=args.latent_dim,
-            quant_bits=quant_bits,
-            decoder_hidden_dim=args.hidden_dim,
-        )
-        model = load_model(device, model, args.checkpoint_dir+"/" + args.eval_model)
+        if not args.eval_no_load:
+            model = load_model(device, model, args.checkpoint_dir+"/" + args.eval_model)
+        model.to(device)
         test_loader = DataLoader(test_ds, batch_size=1, shuffle=True, pin_memory=pin)
 
-        tester = Tester(model)
-        results = tester.test(test_loader)
+        tester = Tester(model, device)
+        results = tester.test(test_loader, grid_res=args.grid_res)
 
         headers = ["Mesh", "Metoda", "Kątowe RMSE", "Chamfer", "Stopień kompresji"]
         rows = [row for result in results for row in result.to_tabulate()]

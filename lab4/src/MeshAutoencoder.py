@@ -334,6 +334,10 @@ class MeshAutoencoder(nn.Module):
         """Encode a single mesh into a fixed-rate compressed byte stream."""
         was_training = self.training
         self.eval()
+        device = next(self.encoder.parameters()).device
+        x = x.to(device)
+        edge_index = edge_index.to(device)
+        batch = batch.to(device)
         z = self.encoder(x, edge_index, batch)
         raw = self.quantizer.pack(z[0])
         if was_training:

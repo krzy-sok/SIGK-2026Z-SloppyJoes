@@ -62,8 +62,9 @@ class MeshTestResult:
 
 
 class Tester:
-    def __init__(self, model: MeshAutoencoder):
+    def __init__(self, model: MeshAutoencoder, device):
         self.model = model
+        self.model.to(device)
 
     def test(self, test_loader, display =False, save_images= True, grid_res = 16, decimate_ratio = 0.1) -> list[MeshTestResult]:
         results = []

@@ -4,6 +4,7 @@ import numpy as np
 import torch
 import trimesh
 from torch.utils.data import Dataset
+from .MeshAugmenter import subdivide
 
 from .DatasetDecimator import clean_mesh, load_clean_mesh, normalize_mesh
 from .MeshFeatureExtractor import compute_robust_sdf_grid, extract_face_graph, sample_sdf_supervision
@@ -52,8 +53,9 @@ class MeshGraphDataset(Dataset):
         mesh_files: list[str],
         cache_path: str | None = None,
         augment: bool = False,
-        decimate_ratios: tuple[float, ...] = (0.5, 0.25, 0.1),
-        rotations_deg: tuple[float, ...] = (0.0, 90.0, 180.0, 270.0),
+        subdivision_steps = 2,
+        decimate_ratios: list[float] = [0.5, 0.25, 0.1],
+        rotations_deg: list[float] = [0.0, 90.0, 180.0, 270.0],
         grid_res: int = 64,
         seed: int = 42,
         force_rebuild: bool = False,
@@ -87,6 +89,11 @@ class MeshGraphDataset(Dataset):
 
                 if augment:
                     variants: list[tuple[str, trimesh.Trimesh]] = [(f"{name}_rot{int(deg)}_orig", capped_orig)]
+                    last_mesh = base_mesh
+                    for n in range(subdivision_steps):
+                        subdivision = subdivide(last_mesh)
+                        variants.append((f"{name}_subdivision_{n}",subdivision ))
+
                     for r in decimate_ratios:
                         dec = _safe_decimate(oriented, r)
                         if dec is not None:
