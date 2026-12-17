@@ -10,6 +10,8 @@ from src.DatasetDownloader import download_modelnet10_small, split_train_val_fil
 from src.MeshAutoencoder import MeshAutoencoder
 from src.MeshDataset import MeshGraphDataset
 from src.Trainer import Trainer
+from src.Tester import Tester
+import tabulate
 
 
 def resolve_device(device_arg: str) -> torch.device:
@@ -25,19 +27,19 @@ def resolve_device(device_arg: str) -> torch.device:
     return torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 
-def prepare_datasets(args):
-    if not os.path.isdir(args.data_dir_original) or not os.path.isdir(args.data_dir_test):
-        download_modelnet10_small(train_dir=args.data_dir_original, test_dir=args.data_dir_test)
-    elif len(os.listdir(args.data_dir_test)) < 10:
-        download_modelnet10_small(train_dir=args.data_dir_original, test_dir=args.data_dir_test)
-
-    decimate_dataset(
-        args.data_dir_test,
-        "./output/test_normalized",
-        "./output/test_decimated",
-        ratio=0.10,
-        normalize=True,
-    )
+def prepare_datasets(args, download = False):
+    if(download):
+        if not os.path.isdir(args.data_dir_original) or not os.path.isdir(args.data_dir_test):
+            download_modelnet10_small(train_dir=args.data_dir_original, test_dir=args.data_dir_test)
+        elif len(os.listdir(args.data_dir_test)) < 10:
+            download_modelnet10_small(train_dir=args.data_dir_original, test_dir=args.data_dir_test)
+        decimate_dataset(
+            args.data_dir_test,
+            "./output/test_normalized",
+            "./output/test_decimated",
+            ratio=0.10,
+            normalize=True,
+        )
 
     train_files, val_files = split_train_val_files(args.data_dir_original, val_per_category=1)
     test_files = sorted(
@@ -68,20 +70,12 @@ def prepare_datasets(args):
     return train_ds, val_ds, test_ds
 
 
-def load_or_build_train_val(args):
-    train_cache = os.path.join(args.cache_dir, "train_graphs.pt")
-    val_cache = os.path.join(args.cache_dir, "val_graphs.pt")
-
-    if not args.force_rebuild and os.path.isfile(train_cache) and os.path.isfile(val_cache):
-        train_ds = MeshGraphDataset([], cache_path=train_cache)
-        val_ds = MeshGraphDataset([], cache_path=val_cache)
-        return train_ds, val_ds
-
-    train_files, val_files = split_train_val_files(args.data_dir_original, val_per_category=1)
-    train_ds = MeshGraphDataset(train_files, cache_path=train_cache, augment=True, force_rebuild=args.force_rebuild)
-    val_ds = MeshGraphDataset(val_files, cache_path=val_cache, augment=False, force_rebuild=args.force_rebuild)
-    return train_ds, val_ds
-
+def load_model(device, model, path):
+    ckpt = torch.load(path, map_location=device, weights_only=False)
+    state = ckpt["state_dict"] if isinstance(ckpt, dict) and "state_dict" in ckpt else ckpt
+    model.load_state_dict(state)
+    print(f"Initialized weights from {path}")
+    return model
 
 def main(arguments):
     parser = argparse.ArgumentParser(description="SIGK Projekt 4 - 3D Mesh Compression Autoencoder")
@@ -108,6 +102,9 @@ def main(arguments):
     parser.add_argument("--cache_dir", type=str, default="./output/processed", help="Directory with cached PyG datasets")
     parser.add_argument("--out_dir", type=str, default="./out_images", help="Directory for loss curves and evaluation plots")
 
+    parser.add_argument("--eval_model", type=str, default="last_lat64_fp32.pt", help="Name of the model used in evaluation")
+
+
     args = parser.parse_args(arguments[1:])
 
     if not any([args.prepare, args.train, args.eval]):
@@ -117,18 +114,15 @@ def main(arguments):
     gpu_info = f" ({torch.cuda.get_device_name(device)})" if device.type == "cuda" else ""
     print(f"Using device: {device}{gpu_info}")
 
-    if args.prepare:
-        prepare_datasets(args)
+    train_ds, val_ds, test_ds = prepare_datasets(args, args.prepare)
+    quant_bits = None if args.bits == 0 else args.bits
+    pin = device.type == "cuda"
 
     if args.train:
-        train_ds, val_ds = load_or_build_train_val(args)
         print(f"Loaded datasets: train={len(train_ds)}, val={len(val_ds)}")
-
-        pin = device.type == "cuda"
         train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, pin_memory=pin)
         val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, pin_memory=pin)
 
-        quant_bits = None if args.bits == 0 else args.bits
         run_tag = f"lat{args.latent_dim}_fp32" if quant_bits is None else f"lat{args.latent_dim}_q{quant_bits}"
 
         model = MeshAutoencoder(
@@ -138,10 +132,8 @@ def main(arguments):
         )
 
         if args.resume:
-            ckpt = torch.load(args.resume, map_location=device, weights_only=False)
-            state = ckpt["state_dict"] if isinstance(ckpt, dict) and "state_dict" in ckpt else ckpt
-            model.load_state_dict(state)
-            print(f"Initialized weights from {args.resume} (now quant_bits={quant_bits})")
+            model = load_model(device, model, args.resume)
+        
 
         trainer = Trainer(
             model,
@@ -160,7 +152,25 @@ def main(arguments):
         )
 
     if args.eval:
-        print("Validator module is not implemented yet — run --train first and implement src/Validator.py next.")
+        model = MeshAutoencoder(
+            latent_dim=args.latent_dim,
+            quant_bits=quant_bits,
+            decoder_hidden_dim=args.hidden_dim,
+        )
+        model = load_model(device, model, args.checkpoint_dir+"/" + args.eval_model)
+        test_loader = DataLoader(test_ds, batch_size=1, shuffle=True, pin_memory=pin)
+
+        tester = Tester(model)
+        results = tester.test(test_loader)
+
+        headers = ["Mesh", "Metoda", "Kątowe RMSE", "Chamfer", "Stopień kompresji"]
+        rows = [row for result in results for row in result.to_tabulate()]
+        table = tabulate.tabulate(rows, headers)
+
+        print(table)
+        with open(f"./{args.eval_model}-evaluation.txt", "w", encoding="utf-8") as f:
+            f.write(table)
+
 
 
 if __name__ == "__main__":

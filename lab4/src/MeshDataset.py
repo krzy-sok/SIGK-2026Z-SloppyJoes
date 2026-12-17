@@ -60,7 +60,6 @@ class MeshGraphDataset(Dataset):
     ):
         self.mesh_files = list(mesh_files)
         self.cache_path = cache_path
-
         if cache_path and os.path.isfile(cache_path) and not force_rebuild:
             self.samples = torch.load(cache_path, weights_only=False)
             return
@@ -117,8 +116,10 @@ class MeshGraphDataset(Dataset):
                             mesh_name=var_name,
                             base_name=name,
                             category=cat,
+                            base_mesh = oriented
                         )
                     )
+
 
         if cache_path:
             os.makedirs(os.path.dirname(os.path.abspath(cache_path)), exist_ok=True)

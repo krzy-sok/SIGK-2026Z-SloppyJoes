@@ -317,15 +317,6 @@ class MeshAutoencoder(nn.Module):
             pos_enc_freqs=pos_enc_freqs,
         )
 
-    def set_quant_bits(self, bits: int | None):
-        self.quantizer.set_bits(bits)
-
-    def encode(self, x: torch.Tensor, edge_index: torch.Tensor, batch: torch.Tensor) -> torch.Tensor:
-        return self.encoder(x, edge_index, batch)
-
-    def decode(self, z: torch.Tensor, points: torch.Tensor) -> torch.Tensor:
-        return self.decoder(z, points)
-
     def forward(
         self,
         x: torch.Tensor,
@@ -366,3 +357,6 @@ class MeshAutoencoder(nn.Module):
         if was_training:
             self.train()
         return mesh
+
+    def sdf_to_mesh(self, grid_res: int = 64, bound: float = 1.15, level: float = 0.0):
+        self.compress()

@@ -6,8 +6,6 @@ import pathlib
 import argparse
 import sys
 
-
-
 def screenshot_mesh(mesh: trimesh.Trimesh, key, out_dir, out_name):
     pathlib.Path(out_dir).mkdir(parents=True, exist_ok=True)
     m_scene = trimesh.Scene()
