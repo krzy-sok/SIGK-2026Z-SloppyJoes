@@ -5,6 +5,8 @@ import os
 import pathlib
 import argparse
 import sys
+import io
+import matplotlib.pyplot as plt
 
 def screenshot_mesh(mesh: trimesh.Trimesh, key, out_dir, out_name):
     pathlib.Path(out_dir).mkdir(parents=True, exist_ok=True)
@@ -17,7 +19,6 @@ def screenshot_mesh(mesh: trimesh.Trimesh, key, out_dir, out_name):
         math.radians(45),
         "ryxz",
     )
-
     t_r = m_scene.camera.look_at(corners, rotation=r_e)
     m_scene.camera_transform = t_r
     data = m_scene.save_image(resolution=(1080,1080))
@@ -26,6 +27,43 @@ def screenshot_mesh(mesh: trimesh.Trimesh, key, out_dir, out_name):
         f.write(data)
         f.close()
 
+
+def draw_comparison(meshes: list[trimesh.Trimesh], names: list[str], out_path):
+    if len(meshes) != len(names):
+        raise ValueError("meshes and names must contain the same number of items")
+    if not meshes:
+        raise ValueError("at least one mesh is required")
+
+    output_path = pathlib.Path(out_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, axes = plt.subplots(1, len(meshes), figsize=(5 * len(meshes), 5), squeeze=False)
+    rotation = trimesh.transformations.euler_matrix(
+        math.radians(45),
+        math.radians(45),
+        math.radians(45),
+        "ryxz",
+    )
+
+    try:
+        for ax, mesh, name in zip(axes[0], meshes, names):
+            scene = trimesh.Scene()
+            scene.add_geometry(mesh, geom_name=name)
+            corners = scene.bounds_corners[name]
+            scene.camera_transform = scene.camera.look_at(corners, rotation=rotation)
+            image_data = scene.save_image(resolution=(720, 720))
+            if image_data is None:
+                raise RuntimeError(f"Failed to render mesh: {name}")
+
+            image = plt.imread(io.BytesIO(image_data), format="png")
+            ax.imshow(image)
+            ax.set_title(name)
+            ax.axis("off")
+
+        fig.tight_layout()
+        fig.savefig(output_path, bbox_inches="tight")
+    finally:
+        plt.close(fig)
 
 def display_mesh_3d(mesh, random_colors = True):
     if random_colors:

@@ -92,6 +92,7 @@ class MeshGraphDataset(Dataset):
                     last_mesh = base_mesh
                     for n in range(subdivision_steps):
                         subdivision = subdivide(last_mesh)
+                        last_mesh = subdivision
                         variants.append((f"{name}_subdivision_{n}",subdivision ))
 
                     for r in decimate_ratios:

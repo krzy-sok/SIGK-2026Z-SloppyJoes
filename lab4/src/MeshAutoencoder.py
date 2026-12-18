@@ -242,31 +242,6 @@ class SDFDecoder(nn.Module):
         )[0]
         return sdf, grad
 
-    @torch.no_grad()
-    def reconstruct_sdf_grid(
-        self,
-        z: torch.Tensor,
-        grid_res: int = 64,
-        bound: float = 1.15,
-        chunk_size: int = 32768,
-    ) -> np.ndarray:
-        """Evaluate the implicit SDF on a dense 3D voxel grid for a single latent code z [1, D] or [D]."""
-        if z.dim() == 1:
-            z = z.unsqueeze(0)
-        device = z.device
-
-        coords = torch.linspace(-bound, bound, grid_res, device=device, dtype=torch.float32)
-        gx, gy, gz = torch.meshgrid(coords, coords, coords, indexing="ij")
-        grid_pts = torch.stack([gx, gy, gz], dim=-1).reshape(-1, 3)
-
-        sdf_chunks = []
-        for start in range(0, grid_pts.shape[0], chunk_size):
-            pts_chunk = grid_pts[start : start + chunk_size].unsqueeze(0)
-            pred = self.forward(z, pts_chunk).squeeze(0).squeeze(-1)
-            sdf_chunks.append(pred.cpu())
-
-        sdf_grid = torch.cat(sdf_chunks, dim=0).numpy().reshape(grid_res, grid_res, grid_res)
-        return sdf_grid.astype(np.float32)
 
     @torch.no_grad()
     def reconstruct_mesh(
@@ -277,14 +252,47 @@ class SDFDecoder(nn.Module):
         level: float = 0.0,
     ) -> trimesh.Trimesh:
         """Reconstruct a triangle mesh from a latent vector via Marching Cubes."""
-        sdf_grid = self.reconstruct_sdf_grid(z, grid_res=grid_res, bound=bound)
-        g_min, g_max = float(sdf_grid.min()), float(sdf_grid.max())
-        if not (g_min < level < g_max):
-            # Fallback if the predicted SDF does not cross 0.0 (e.g. untrained weights)
-            adaptive_level = float(np.percentile(sdf_grid, 5.0))
-            if not (g_min < adaptive_level < g_max):
-                return trimesh.Trimesh()
-            level = adaptive_level
+        if grid_res < 2:
+            raise ValueError(f"grid_res must be at least 2, got {grid_res}.")
+        if not math.isfinite(bound) or bound <= 0:
+            raise ValueError(f"bound must be finite and positive, got {bound}.")
+        if not math.isfinite(level):
+            raise ValueError(f"level must be finite, got {level}.")
+
+        if z.ndim == 1:
+            z = z.unsqueeze(0)
+        if z.ndim != 2 or z.shape[0] != 1:
+            raise ValueError(f"Expected one latent vector with shape [1, latent_dim], got {tuple(z.shape)}.")
+
+        parameter = next(self.parameters())
+        device = parameter.device
+        z = z.to(device=device, dtype=parameter.dtype)
+        sdf_values = np.empty((grid_res ** 3,), dtype=np.float32)
+        chunk_size = 32768
+        plane_size = grid_res * grid_res
+
+        for start in range(0, grid_res ** 3, chunk_size):
+            end = min(start + chunk_size, grid_res ** 3)
+            flat_indices = np.arange(start, end, dtype=np.int64)
+            x_idx = flat_indices // plane_size
+            y_idx = (flat_indices // grid_res) % grid_res
+            z_idx = flat_indices % grid_res
+            points = np.column_stack((x_idx, y_idx, z_idx)).astype(np.float32)
+            points = (points / (grid_res - 1) * (2.0 * bound) - bound).astype(np.float32)
+            points_tensor = torch.from_numpy(points).to(device=device, dtype=parameter.dtype).unsqueeze(0)
+            sdf_chunk = self(z, points_tensor).reshape(-1).float().cpu().numpy()
+            sdf_values[start:end] = sdf_chunk
+
+        sdf_grid = sdf_values.reshape(grid_res, grid_res, grid_res)
+        if not np.isfinite(sdf_grid).all():
+            raise ValueError("Decoder produced non-finite SDF values; cannot extract a mesh.")
+        sdf_min = float(sdf_grid.min())
+        sdf_max = float(sdf_grid.max())
+        if not sdf_min <= level <= sdf_max:
+            raise ValueError(
+                f"Marching-cubes level {level} is outside sampled SDF range [{sdf_min}, {sdf_max}]."
+            )
+
         return sdf_grid_to_mesh(sdf_grid, bound=bound, level=level)
 
 
@@ -332,7 +340,7 @@ class MeshAutoencoder(nn.Module):
     @torch.no_grad()
     def compress(self, x: torch.Tensor, edge_index: torch.Tensor, batch: torch.Tensor) -> bytes:
         """Encode a single mesh into a fixed-rate compressed byte stream."""
-        was_training = self.training
+        # was_training = self.training
         self.eval()
         device = next(self.encoder.parameters()).device
         x = x.to(device)
@@ -340,8 +348,8 @@ class MeshAutoencoder(nn.Module):
         batch = batch.to(device)
         z = self.encoder(x, edge_index, batch)
         raw = self.quantizer.pack(z[0])
-        if was_training:
-            self.train()
+        # if was_training:
+        #     self.train()
         return raw
 
     @torch.no_grad()
@@ -353,14 +361,11 @@ class MeshAutoencoder(nn.Module):
         level: float = 0.0,
     ) -> trimesh.Trimesh:
         """Decode a compressed byte stream back into a 3D triangle mesh."""
-        was_training = self.training
+        # was_training = self.training
         self.eval()
         device = next(self.decoder.parameters()).device
         z_hat, _ = LatentQuantizer.unpack(raw, device=device)
         mesh = self.decoder.reconstruct_mesh(z_hat, grid_res=grid_res, bound=bound, level=level)
-        if was_training:
-            self.train()
+        # if was_training:
+        #     self.train()
         return mesh
-
-    def sdf_to_mesh(self, grid_res: int = 64, bound: float = 1.15, level: float = 0.0):
-        self.compress()
