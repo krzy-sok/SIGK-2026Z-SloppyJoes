@@ -1,0 +1,32 @@
+Mesh              Metoda                    Kątowe RMSE                                                                                                       Chamfer                 Stopień kompresji
+----------------  ------------------------  ----------------------------------------------------------------------------------------------------------------  --------------------  -------------------
+bed_0610          decymacja (0.1)           {'mean_angle_deg': 20.471036084918065, 'max_angle_deg': 180.0, 'rmse_angle_deg': 49.29886430429306}               0.04336079582571983            5.39821
+bed_0610          model (rozdzielczość 64)  {'mean_angle_deg': 91.2805008822201, 'max_angle_deg': 179.86973143321592, 'rmse_angle_deg': 110.8575571998796}    0.22713500261306763            0.0915168
+bed_0610          surowa reprezentacja SDF  -                                                                                                                 -                            475.628
+dresser_0278      decymacja (0.1)           {'mean_angle_deg': 15.571907427448407, 'max_angle_deg': 180.0, 'rmse_angle_deg': 51.45847661737239}               0.0669480562210083             6.46278
+dresser_0278      model (rozdzielczość 64)  {'mean_angle_deg': 83.56716037027093, 'max_angle_deg': 179.588080349985, 'rmse_angle_deg': 104.6391473020884}     0.12822535634040833            0.357618
+dresser_0278      surowa reprezentacja SDF  -                                                                                                                 -                           2366.28
+toilet_0393       decymacja (0.1)           {'mean_angle_deg': 45.455060054046804, 'max_angle_deg': 180.0, 'rmse_angle_deg': 66.16176610395301}               0.15566596388816833            5.98958
+toilet_0393       model (rozdzielczość 64)  {'mean_angle_deg': 77.56012020355428, 'max_angle_deg': 178.49115287440674, 'rmse_angle_deg': 90.1837013460297}    0.2713927626609802             0.00534215
+toilet_0393       surowa reprezentacja SDF  -                                                                                                                 -                             44.5736
+chair_0984        decymacja (0.1)           {'mean_angle_deg': 10.40042367490544, 'max_angle_deg': 180.0, 'rmse_angle_deg': 27.941886982634923}               0.029146526008844376           1.23623
+chair_0984        model (rozdzielczość 64)  {'mean_angle_deg': 99.14039191556711, 'max_angle_deg': 179.82938537341553, 'rmse_angle_deg': 107.7837189902011}   0.2879951596260071             0.00878018
+chair_0984        surowa reprezentacja SDF  -                                                                                                                 -                             36.186
+sofa_0778         decymacja (0.1)           {'mean_angle_deg': 70.68713324384429, 'max_angle_deg': 179.99170133657668, 'rmse_angle_deg': 98.47199630726932}   0.0891323983669281             9.44826
+sofa_0778         model (rozdzielczość 64)  {'mean_angle_deg': 80.19217385608135, 'max_angle_deg': 179.71266407044982, 'rmse_angle_deg': 95.14083507451257}   0.13783352077007294            0.140292
+sofa_0778         surowa reprezentacja SDF  -                                                                                                                 -                            546.388
+table_0490        decymacja (0.1)           {'mean_angle_deg': 88.849879817012, 'max_angle_deg': 180.0, 'rmse_angle_deg': 110.40068773474265}                 0.6003731489181519             1.74698
+table_0490        model (rozdzielczość 64)  {'mean_angle_deg': 89.90821167296721, 'max_angle_deg': 179.7220504317687, 'rmse_angle_deg': 106.11121323771661}   0.614039957523346              0.0158178
+table_0490        surowa reprezentacja SDF  -                                                                                                                 -                             73.969
+desk_0255         decymacja (0.1)           {'mean_angle_deg': 67.4271753396882, 'max_angle_deg': 180.0, 'rmse_angle_deg': 103.53874464984233}                0.11232413351535797            1.53508
+desk_0255         model (rozdzielczość 64)  {'mean_angle_deg': 114.82711003493965, 'max_angle_deg': 179.86606632625532, 'rmse_angle_deg': 127.220206595138}   0.34348979592323303            0.00288989
+desk_0255         surowa reprezentacja SDF  -                                                                                                                 -                             22.7287
+bathtub_0154      decymacja (0.1)           {'mean_angle_deg': 36.73842891480659, 'max_angle_deg': 180.0, 'rmse_angle_deg': 58.61782487271786}                0.10851634293794632            2.15302
+bathtub_0154      model (rozdzielczość 64)  {'mean_angle_deg': 84.26877096561309, 'max_angle_deg': 178.95120147107187, 'rmse_angle_deg': 97.21003150879943}   0.25371018052101135            0.0128295
+bathtub_0154      surowa reprezentacja SDF  -                                                                                                                 -                             61.9535
+monitor_0557      decymacja (0.1)           {'mean_angle_deg': 39.06586843390667, 'max_angle_deg': 179.9668269571235, 'rmse_angle_deg': 68.97214583415172}    0.08348716050386429            7.56126
+monitor_0557      model (rozdzielczość 64)  {'mean_angle_deg': 102.35571208388181, 'max_angle_deg': 179.5014056879084, 'rmse_angle_deg': 113.91831427957396}  0.314738005399704              0.0105836
+monitor_0557      surowa reprezentacja SDF  -                                                                                                                 -                             88.9767
+night_stand_0276  decymacja (0.1)           {'mean_angle_deg': 7.386429118033903, 'max_angle_deg': 179.51014933765433, 'rmse_angle_deg': 25.6579326396712}    0.04581613466143608            9.50571
+night_stand_0276  model (rozdzielczość 64)  {'mean_angle_deg': 41.675523319931116, 'max_angle_deg': 179.3348455611532, 'rmse_angle_deg': 64.14852684247148}   0.2222389280796051             0.0695893
+night_stand_0276  surowa reprezentacja SDF  -                                                                                                                 -                            593.628

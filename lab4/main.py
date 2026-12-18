@@ -27,7 +27,7 @@ def resolve_device(device_arg: str) -> torch.device:
     return torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 
-def prepare_datasets(args, download = False):
+def prepare_datasets(args, download = False, seed = 42):
     if(download):
         if not os.path.isdir(args.data_dir_original) or not os.path.isdir(args.data_dir_test):
             download_modelnet10_small(train_dir=args.data_dir_original, test_dir=args.data_dir_test)
@@ -54,7 +54,8 @@ def prepare_datasets(args, download = False):
         augment=True,
         force_rebuild=args.force_rebuild,
         subdivision_steps=args.subdivide,
-        grid_res=args.grid_res
+        grid_res=args.grid_res,
+        seed= seed
     )
     val_ds = MeshGraphDataset(
         val_files,
@@ -62,7 +63,8 @@ def prepare_datasets(args, download = False):
         augment=False,
         force_rebuild=args.force_rebuild,
         subdivision_steps=args.subdivide,
-        grid_res=args.grid_res
+        grid_res=args.grid_res,
+        seed= seed
     )
     test_ds = MeshGraphDataset(
         test_files,
@@ -70,7 +72,8 @@ def prepare_datasets(args, download = False):
         augment=False,
         force_rebuild=args.force_rebuild,
         subdivision_steps=args.subdivide,
-        grid_res=args.grid_res
+        grid_res=args.grid_res,
+        seed= seed
     )
     print(f"Prepared datasets: train={len(train_ds)}, val={len(val_ds)}, test={len(test_ds)}")
     return train_ds, val_ds, test_ds
@@ -103,6 +106,8 @@ def main(arguments):
     parser.add_argument("--subdivide", type=int, default=0, help="Number of subdivision steps for each mesh in training and validation datasets, subdivisions are applied before other augmentations")
 
     parser.add_argument("--hidden_dim", type=int, default=128, help="SDF decoder hidden dimension")
+    parser.add_argument("--seed", type=int, default=128, help="RNG seed")
+
     parser.add_argument("--resume", type=str, default="", help="Optional checkpoint path to initialize weights (e.g. Stage 1 -> QAT)")
     parser.add_argument("--checkpoint_dir", type=str, default="./checkpoints", help="Directory to save model checkpoints")
 
@@ -125,7 +130,7 @@ def main(arguments):
     gpu_info = f" ({torch.cuda.get_device_name(device)})" if device.type == "cuda" else ""
     print(f"Using device: {device}{gpu_info}")
 
-    train_ds, val_ds, test_ds = prepare_datasets(args, args.prepare)
+    train_ds, val_ds, test_ds = prepare_datasets(args, args.prepare, seed=args.seed)
     quant_bits = None if args.bits == 0 else args.bits
     pin = device.type == "cuda"
 

@@ -7,6 +7,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
+from .MeshVisualizer import screenshot_mesh, draw_comparison
 
 
 class Trainer:
@@ -94,6 +95,12 @@ class Trainer:
 
             grad_norm = torch.sqrt((grad_surf ** 2).sum(dim=-1) + 1e-8)
             loss_eik = ((grad_norm - 1.0) ** 2).mean()
+            
+            # geometry_model = self.model.decompress_to_mesh(
+            #                 self.model.compress(batch.x, batch.edge_index, batch.batch),
+            #                 grid_res=64
+            # )
+            # screenshot_mesh(geometry_model)
         else:
             sdf_surf = self.model.decoder(z_q, surf_pts)
             loss_surf = sdf_surf.abs().mean()
@@ -135,6 +142,7 @@ class Trainer:
                 totals[k] += float(losses[k].item())
 
         n = max(1, len(loader))
+
         return {k: v / n for k, v in totals.items()}
 
     @torch.no_grad()
